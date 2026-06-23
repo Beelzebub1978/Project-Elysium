@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Elysium — Infernal Wastes</title>
+  <meta name="description" content="Project Elysium — demonic post-apocalyptic fantasy portal with independently auto-scrolling side galleries." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600;700&family=MedievalSharp&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#070405;
+      --bg-2:#100608;
+      --bg-3:#1a0b0e;
+      --panel:#14090b;
+      --panel-2:#1f0f12;
+      --panel-3:#281417;
+      --line:#5e232a;
+      --line-soft:rgba(221,86,66,.16);
+      --ember:#dd5642;
+      --ember-bright:#ff8b66;
+      --blood:#7d1823;
+      --bone:#e7d5c0;
+      --ash:#b5a08f;
+      --gold-hi:#e0c088;
+      --good:#6dd48a;
+      --warn:#e5b25d;
+      --bad:#df6d5d;
+      --shadow:0 26px 60px rgba(0,0,0,.55);
+      --radius:18px;
+      --rail-w:clamp(150px, 16vw, 240px);
+      --rail-gap:30px;
+      --necromancer:#3f8f57;
+      --necromancer-deep:#245236;
+    }
+
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      color:var(--bone);
+      font-family:"Inter",sans-serif;
+      background:
+        radial-gradient(circle at 15% 8%, rgba(221,86,66,.08), transparent 18%),
+        radial-gradient(circle at 85% 12%, rgba(125,24,35,.14), transparent 22%),
+        linear-gradient(180deg, #120709 0%, #070405 48%, #040203 100%);
+      overflow-x:hidden;
+    }
+
+    body::before{
+      content:"";
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      opacity:.14;
+      background:
+        linear-gradient(rgba(255,255,255,.026) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+      background-size:24px 24px;
+      mask-image:linear-gradient(to bottom, rgba(0,0,0,.78), transparent 96%);
+    }
+
+    body::after{
+      content:"";
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255,255,255,.03), transparent 10%),
+        radial-gradient(circle at 80% 35%, rgba(255,255,255,.028), transparent 12%),
+        radial-gradient(circle at 50% 60%, rgba(255,255,255,.02), transparent 14%);
+      mix-blend-mode:soft-light;
+      opacity:.22;
+    }
+
+    a{text-decoration:none;color:inherit}
+    button,input{font:inherit}
+    img,svg{display:block;max-width:100%}
+
+    .page{
+      min-height:100vh;
+      display:grid;
+      grid-template-columns:var(--rail-w) minmax(0, 1fr) var(--rail-w);
+      column-gap:var(--rail-gap);
+      align-items:start;
+    }
+
+    .media-rail{
+      position:sticky;
+      top:0;
+      height:100vh;
+      overflow:hidden;
+      border-inline:1px solid rgba(221,86,66,.08);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.005)),
+        linear-gradient(180deg, rgba(24,10,12,.96), rgba(10,5,6,.98));
+      isolation:isolate;
+    }
+
+    .media-rail::before,
+    .media-rail::after{
+      content:"";
+      position:absolute;
+      left:0;
+      right:0;
+      height:90px;
+      z-index:3;
+      pointer-events:none;
+    }
+
+    .media-rail::before{
+      top:0;
+      background:linear-gradient(180deg, rgba(7,4,5,.98), rgba(7,4,5,0));
+    }
+
+    .media-rail::after{
+      bottom:0;
+      background:linear-gradient(0deg, rgba(7,4,5,.98), rgba(7,4,5,0));
+    }
+
+    .rail-track{
+      display:grid;
+      gap:.9rem;
+      padding:.9rem;
+      will-change:transform;
+    }
+
+    .media-item{
+      position:relative;
+      min-height:190px;
+      border-radius:16px;
+      overflow:hidden;
+      border:1px solid rgba(221,86,66,.14);
+      box-shadow:var(--shadow);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)),
+        linear-gradient(180deg, rgba(31,15,18,.95), rgba(12,6,8,.98));
+    }
+
+    .media-item::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.05), transparent 24%),
+        linear-gradient(90deg, transparent, rgba(255,255,255,.02), transparent);
+      opacity:.7;
+    }
+
+    .media-item.video{min-height:260px}
+    .media-item.tall{min-height:320px}
+
+    .media-frame{
+      position:absolute;
+      inset:0;
+      overflow:hidden;
+    }
+
+    .media-art{
+      width:100%;
+      height:100%;
+    }
+
+    .media-label{
+      position:absolute;
+      left:.7rem;
+      right:.7rem;
+      bottom:.7rem;
+      z-index:2;
+      padding:.6rem .7rem;
+      border-radius:12px;
+      border:1px solid rgba(224,192,136,.12);
+      background:rgba(8,4,5,.58);
+      backdrop-filter:blur(8px);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    }
+
+    .media-label strong{
+      display:block;
+      color:var(--gold-hi);
+      font-family:"MedievalSharp", serif;
+      font-size:.82rem;
+      letter-spacing:.08em;
+      margin-bottom:.18rem;
+    }
+
+    .media-label span{
+      color:#d1ba9b;
+      font-size:.84rem;
+      line-height:1.25;
+      display:block;
+    }
+
+    .center-wrap{
+      min-width:0;
+      width:100%;
+    }
+
+    .container{
+      width:calc(100% - 16px);
+      max-width:none;
+      margin-inline:auto;
+    }
+
+    .topbar{
+      position:sticky;
+      top:0;
+      z-index:20;
+      backdrop-filter:blur(16px);
+      background:linear-gradient(180deg, rgba(10,5,6,.94), rgba(10,5,6,.74));
+      border-bottom:1px solid rgba(221,86,66,.12);
+      box-shadow:0 12px 28px rgba(0,0,0,.28);
+    }
+
+    .topbar-inner{
+      min-height:80px;
+      display:grid;
+      grid-template-columns:auto 1fr auto;
+      align-items:center;
+      gap:1rem;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:.9rem;
+      min-width:0;
+    }
+
+    .sigil{
+      width:54px;
+      height:54px;
+      display:grid;
+      place-items:center;
+      border-radius:14px;
+      border:1px solid rgba(221,86,66,.18);
+      background:
+        radial-gradient(circle at 35% 30%, rgba(255,139,102,.16), transparent 28%),
+        linear-gradient(145deg, #341418, #110709);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.04), var(--shadow);
+      position:relative;
+      overflow:hidden;
+      flex:0 0 auto;
+    }
+
+    .sigil::before{
+      content:"";
+      position:absolute;
+      inset:6px;
+      border:1px solid rgba(255,139,102,.10);
+      border-radius:10px;
+    }
+
+    .sigil svg{
+      width:28px;
+      height:28px;
+      fill:var(--gold-hi);
+      filter:drop-shadow(0 0 10px rgba(255,139,102,.12));
+    }
+
+    .brand-kicker{
+      display:block;
+      color:var(--ash);
+      font-size:.7rem;
+      letter-spacing:.22em;
+      text-transform:uppercase;
+      margin-bottom:.15rem;
+    }
+
+    .brand-title{
+      display:block;
+      font-family:"Unbounded",sans-serif;
+      font-size:clamp(1.05rem, 1.7vw, 1.35rem);
+      text-transform:uppercase;
+      color:#f4dfc8;
+      letter-spacing:.08em;
+      line-height:1.1;
+    }
+
+    .nav{
+      display:flex;
+      justify-content:center;
+      flex-wrap:wrap;
+      gap:1rem;
+    }
+
+    .nav a{
+      position:relative;
+      color:#d5c0a3;
+      font-size:.85rem;
+      text-transform:uppercase;
+      letter-spacing:.15em;
+      padding:.45rem 0;
+      font-family:"Inter",sans-serif;
+    }
+
+    .nav a::after{
+      content:"";
+      position:absolute;
+      left:0;
+      bottom:0;
+      width:100%;
+      height:1px;
+      background:linear-gradient(90deg, transparent, var(--ember), transparent);
+      transform:scaleX(0);
+      transition:transform .26s ease;
+    }
+
+    .nav a:hover::after,
+    .nav a:focus-visible::after{transform:scaleX(1)}
+
+    .header-actions{
+      display:flex;
+      gap:.7rem;
+      align-items:center;
+    }
+
+    .btn{
+      min-height:44px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:.5rem;
+      padding:.82rem 1.12rem;
+      border-radius:999px;
+      border:1px solid rgba(221,86,66,.18);
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.012));
+      color:var(--bone);
+      font-weight:700;
+      transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 10px 24px rgba(0,0,0,.24);
+      cursor:pointer;
+      font-family:"MedievalSharp", serif;
+      font-size:1.02rem;
+      letter-spacing:.04em;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .btn::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(120deg, transparent 0%, rgba(255,255,255,.14) 45%, transparent 100%);
+      transform:translateX(-120%);
+      transition:transform .5s ease;
+      pointer-events:none;
+    }
+
+    .btn:hover::before{transform:translateX(120%)}
+
+    .btn:hover{
+      transform:translateY(-2px);
+      border-color:rgba(255,139,102,.34);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 14px 30px rgba(0,0,0,.34);
+    }
+
+    .btn:active{transform:scale(.985)}
+
+    .btn-primary{
+      color:#170807;
+      border-color:#cd6b4d;
+      background:linear-gradient(180deg, #ff986f, #b43f33);
+    }
+
+    .btn-primary:hover{
+      background:linear-gradient(180deg, #ffa47e, #c74a39);
+    }
+
+    .mobile-toggle{
+      display:none;
+      width:46px;
+      height:46px;
+      border-radius:12px;
+      border:1px solid rgba(221,86,66,.18);
+      background:rgba(255,255,255,.03);
+      color:var(--gold-hi);
+      font-family:"MedievalSharp", serif;
+    }
+
+    .hero{
+      padding:clamp(2.5rem, 6vw, 5rem) 0 2rem;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .hero-grid{
+      display:grid;
+      grid-template-columns:1fr .48fr;
+      gap:1rem;
+      align-items:stretch;
+    }
+
+    .panel{
+      position:relative;
+      overflow:hidden;
+      border-radius:var(--radius);
+      border:1px solid rgba(221,86,66,.14);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)),
+        linear-gradient(180deg, rgba(31,15,18,.95), rgba(11,6,7,.98));
+      box-shadow:var(--shadow);
+    }
+
+    .panel::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.05), transparent 22%),
+        linear-gradient(90deg, transparent, rgba(255,255,255,.02), transparent);
+      opacity:.75;
+    }
+
+    .hero-main{
+      min-height:620px;
+      padding:clamp(1.35rem, 3vw, 2.4rem);
+      position:relative;
+      isolation:isolate;
+    }
+
+    .hero-copy{
+      position:relative;
+      z-index:2;
+      display:grid;
+      grid-template-rows:auto auto auto auto 1fr auto;
+      gap:1rem;
+      min-width:0;
+      max-width:66ch;
+    }
+
+    .hero-tools{
+      display:grid;
+      grid-template-columns:repeat(2, minmax(0, 1fr));
+      gap:.85rem;
+      margin-bottom:.15rem;
+      max-width:720px;
+    }
+
+    .tool-btn{
+      position:relative;
+      min-height:86px;
+      padding:1rem 1rem 1rem 1.05rem;
+      border-radius:16px;
+      border:1px solid rgba(221,86,66,.16);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)),
+        linear-gradient(180deg, rgba(28,12,15,.95), rgba(12,6,8,.98));
+      color:var(--bone);
+      text-align:left;
+      display:grid;
+      grid-template-columns:auto 1fr auto;
+      gap:.8rem;
+      align-items:center;
+      cursor:pointer;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 12px 24px rgba(0,0,0,.24);
+      transition:transform .22s ease, border-color .22s ease, box-shadow .22s ease, background .22s ease;
+      overflow:hidden;
+    }
+
+    .tool-btn::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(120deg, transparent 0%, rgba(255,255,255,.10) 48%, transparent 100%);
+      transform:translateX(-120%);
+      transition:transform .6s ease;
+      pointer-events:none;
+    }
+
+    .tool-btn:hover::before{transform:translateX(120%)}
+    .tool-btn:hover{
+      transform:translateY(-3px);
+      border-color:rgba(255,139,102,.32);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 18px 32px rgba(0,0,0,.34);
+    }
+
+    .tool-btn:active{transform:translateY(0) scale(.985)}
+    .tool-btn[disabled]{
+      opacity:.72;
+      cursor:not-allowed;
+      filter:saturate(.8);
+    }
+
+    .tool-icon{
+      width:48px;
+      height:48px;
+      border-radius:14px;
+      display:grid;
+      place-items:center;
+      border:1px solid rgba(224,192,136,.14);
+      background:rgba(255,255,255,.04);
+      color:var(--gold-hi);
+      font-family:"MedievalSharp", serif;
+      font-size:1.2rem;
+      flex:0 0 auto;
+    }
+
+    .tool-copy{
+      min-width:0;
+    }
+
+    .tool-copy strong{
+      display:block;
+      color:var(--gold-hi);
+      font-family:"MedievalSharp", serif;
+      font-size:1.02rem;
+      line-height:1.1;
+      margin-bottom:.18rem;
+    }
+
+    .tool-copy span{
+      display:block;
+      color:#ccb69a;
+      font-size:.87rem;
+      line-height:1.28;
+    }
+
+    .tool-arrow{
+      color:#c9b08e;
+      font-size:1.1rem;
+      opacity:.7;
+      transition:transform .22s ease, opacity .22s ease;
+    }
+
+    .tool-btn:hover .tool-arrow{
+      transform:translateX(4px);
+      opacity:1;
+    }
+
+    .tool-btn.featured{
+      border-color:rgba(63,143,87,.28);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.05),
+        0 12px 24px rgba(0,0,0,.24),
+        0 0 0 1px rgba(63,143,87,.08);
+    }
+
+    .tool-btn.featured .tool-icon{
+      color:#8bd0a0;
+      border-color:rgba(63,143,87,.24);
+      background:rgba(63,143,87,.08);
+    }
+
+    .hero-watermark{
+      position:absolute;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:.12;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:1.5rem;
+    }
+
+    .hero-watermark svg{
+      width:min(92%, 900px);
+      height:auto;
+      max-height:100%;
+      filter:brightness(.8) saturate(.55);
+      transform:translateX(10%);
+    }
+
+    .eyebrow{
+      display:inline-flex;
+      align-items:center;
+      gap:.5rem;
+      width:max-content;
+      padding:.46rem .78rem;
+      border-radius:999px;
+      border:1px solid rgba(221,86,66,.16);
+      background:rgba(255,255,255,.03);
+      color:#cdb79b;
+      font-size:.72rem;
+      text-transform:uppercase;
+      letter-spacing:.18em;
+      margin-bottom:.2rem;
+    }
+
+    .hero h1{
+      margin:0;
+      font-family:"Cormorant Garamond", serif;
+      letter-spacing:.01em;
+      line-height:.98;
+      font-size:clamp(2.35rem, 4.6vw, 5rem);
+      color:#f7e4cb;
+      max-width:14ch;
+      position:relative;
+      z-index:2;
+      font-weight:700;
+    }
+
+    .dropcap{
+      float:left;
+      font-family:"MedievalSharp", serif;
+      font-size:1.95em;
+      line-height:.82;
+      margin:.02em .12em 0 0;
+      color:var(--necromancer);
+      text-shadow:
+        0 0 8px rgba(63,143,87,.45),
+        0 0 18px rgba(63,143,87,.22);
+      animation:breath 4.8s ease-in-out infinite;
+    }
+
+    @keyframes breath{
+      0%,100%{
+        color:var(--necromancer);
+        text-shadow:
+          0 0 8px rgba(63,143,87,.40),
+          0 0 18px rgba(63,143,87,.18);
+        transform:scale(1);
+      }
+      50%{
+        color:#62b67b;
+        text-shadow:
+          0 0 12px rgba(98,182,123,.55),
+          0 0 26px rgba(98,182,123,.28);
+        transform:scale(1.03);
+      }
+    }
+
+    .lede{
+      color:#d1bca0;
+      font-size:clamp(1rem, 1.45vw, 1.08rem);
+      max-width:58ch;
+      line-height:1.6;
+    }
+
+    .hero-actions{
+      display:flex;
+      flex-wrap:wrap;
+      gap:.8rem;
+    }
+
+    .meta-row{
+      display:grid;
+      grid-template-columns:repeat(3, minmax(0,1fr));
+      gap:.85rem;
+      margin-top:auto;
+    }
+
+    .meta{
+      padding:1rem;
+      border-radius:14px;
+      border:1px solid rgba(221,86,66,.10);
+      background:rgba(0,0,0,.18);
+      backdrop-filter:blur(4px);
+    }
+
+    .meta strong,
+    .news-item strong,
+    .media-label strong,
+    .panel-title,
+    .status-table strong,
+    .feature-list strong,
+    strong, b{
+      font-family:"MedievalSharp", serif;
+      letter-spacing:.03em;
+      font-weight:700;
+    }
+
+    .meta strong{
+      display:block;
+      color:var(--gold-hi);
+      font-size:1.05rem;
+      margin-bottom:.2rem;
+    }
+
+    .meta span{
+      color:var(--ash);
+      font-size:.92rem;
+    }
+
+    .section{
+      padding:1rem 0 3.2rem;
+    }
+
+    .section-head{
+      display:flex;
+      justify-content:space-between;
+      gap:1rem;
+      align-items:end;
+      margin-bottom:1rem;
+    }
+
+    .section-head h2{
+      margin:0;
+      font-family:"Unbounded",sans-serif;
+      text-transform:uppercase;
+      letter-spacing:.06em;
+      font-size:clamp(1.4rem, 3.2vw, 2.3rem);
+      color:#f1dcc5;
+    }
+
+    .section-head p{
+      margin:0;
+      color:var(--ash);
+      max-width:58ch;
+      font-size:1rem;
+    }
+
+    .content-grid{
+      display:grid;
+      grid-template-columns:1.15fr .85fr;
+      gap:1rem;
+    }
+
+    .stack{display:grid;gap:1rem}
+    .news-list{display:grid;gap:1rem}
+
+    .news-item{
+      padding:1.15rem;
+      display:grid;
+      grid-template-columns:92px 1fr;
+      gap:1rem;
+    }
+
+    .news-date{
+      min-height:92px;
+      border-radius:14px;
+      display:grid;
+      place-items:center;
+      text-align:center;
+      border:1px solid rgba(221,86,66,.14);
+      background:
+        linear-gradient(180deg, rgba(221,86,66,.10), rgba(125,24,35,.08)),
+        rgba(0,0,0,.2);
+    }
+
+    .news-date strong{
+      display:block;
+      font-size:1.2rem;
+      color:var(--gold-hi);
+      line-height:1;
+    }
+
+    .news-date span{
+      display:block;
+      margin-top:.25rem;
+      color:var(--ash);
+      text-transform:uppercase;
+      letter-spacing:.15em;
+      font-size:.72rem;
+    }
+
+    .news-item h3{
+      margin:.1rem 0 .45rem;
+      color:#f0dcc0;
+      font-size:1.4rem;
+      font-family:"Cormorant Garamond", serif;
+    }
+
+    .news-item p{
+      margin:0;
+      color:#cfb89b;
+      font-size:1rem;
+      line-height:1.6;
+    }
+
+    .news-meta{
+      display:flex;
+      flex-wrap:wrap;
+      gap:.7rem;
+      margin-top:.8rem;
+    }
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:.45rem;
+      padding:.34rem .68rem;
+      border-radius:999px;
+      border:1px solid rgba(221,86,66,.12);
+      background:rgba(255,255,255,.03);
+      color:#cdb89b;
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      font-size:.76rem;
+    }
+
+    .panel-pad{padding:1.15rem}
+
+    .panel-title{
+      margin:0 0 .75rem;
+      color:#f0dcc0;
+      font-size:1.16rem;
+    }
+
+    .feature-list{
+      list-style:none;
+      padding:0;
+      margin:1rem 0 0;
+      display:grid;
+      gap:.8rem;
+    }
+
+    .feature-list li{
+      display:grid;
+      grid-template-columns:auto 1fr;
+      gap:.75rem;
+      align-items:start;
+      color:#d3bca0;
+    }
+
+    .feature-icon{
+      width:34px;
+      height:34px;
+      border-radius:10px;
+      display:grid;
+      place-items:center;
+      border:1px solid rgba(221,86,66,.14);
+      background:rgba(255,255,255,.03);
+      color:var(--gold-hi);
+      flex:0 0 auto;
+      font-family:"MedievalSharp", serif;
+    }
+
+    .field{
+      display:grid;
+      gap:.35rem;
+      margin-bottom:.8rem;
+    }
+
+    .field label{
+      color:var(--ash);
+      text-transform:uppercase;
+      letter-spacing:.14em;
+      font-size:.74rem;
+    }
+
+    .field input{
+      min-height:46px;
+      border-radius:12px;
+      border:1px solid rgba(221,86,66,.14);
+      background:rgba(0,0,0,.2);
+      color:var(--bone);
+      padding:0 .92rem;
+      outline:none;
+      transition:border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .field input:focus{
+      border-color:rgba(255,139,102,.34);
+      box-shadow:0 0 0 3px rgba(221,86,66,.10);
+    }
+
+    .world-layout,
+    .download-grid,
+    .footer-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:1rem;
+    }
+
+    .status-table{
+      width:100%;
+      border-collapse:collapse;
+      margin-top:.7rem;
+    }
+
+    .status-table th,
+    .status-table td{
+      padding:.82rem .15rem;
+      text-align:left;
+      border-bottom:1px solid rgba(221,86,66,.10);
+    }
+
+    .status-table th{
+      color:var(--ash);
+      font-size:.74rem;
+      text-transform:uppercase;
+      letter-spacing:.14em;
+    }
+
+    .dot{
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      background:var(--good);
+      box-shadow:0 0 0 6px rgba(109,212,138,.12);
+    }
+
+    .dot.busy{
+      background:var(--warn);
+      box-shadow:0 0 0 6px rgba(229,178,93,.12);
+    }
+
+    .dot.maint{
+      background:var(--bad);
+      box-shadow:0 0 0 6px rgba(223,109,93,.12);
+    }
+
+    .seal{
+      min-height:260px;
+      border-radius:16px;
+      overflow:hidden;
+      border:1px solid rgba(221,86,66,.12);
+      background:
+        radial-gradient(circle at 50% 22%, rgba(255,139,102,.18), transparent 18%),
+        radial-gradient(circle at 50% 60%, rgba(125,24,35,.2), transparent 28%),
+        linear-gradient(180deg, #1b0d10 0%, #0a0506 100%);
+      position:relative;
+    }
+
+    .seal svg{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+    }
+
+    footer{
+      padding:2rem 0 3rem;
+      border-top:1px solid rgba(221,86,66,.10);
+      background:linear-gradient(180deg, rgba(255,255,255,0), rgba(0,0,0,.18));
+    }
+
+    .footer-grid{
+      grid-template-columns:1.2fr .8fr .8fr;
+    }
+
+    .footer-note{
+      color:var(--ash);
+      max-width:60ch;
+      line-height:1.6;
+    }
+
+    .footer-links{
+      display:grid;
+      gap:.5rem;
+    }
+
+    .footer-links a{color:#dbc5a8}
+    .footer-links a:hover{color:var(--gold-hi)}
+
+    .reveal{
+      opacity:0;
+      transform:translateY(20px);
+      transition:opacity .8s ease, transform .8s ease;
+    }
+
+    .reveal.visible{
+      opacity:1;
+      transform:translateY(0);
+    }
+
+    .stagger > *{
+      opacity:0;
+      transform:translateY(18px);
+      animation:rise .8s ease forwards;
+    }
+
+    .stagger > *:nth-child(1){animation-delay:.05s}
+    .stagger > *:nth-child(2){animation-delay:.12s}
+    .stagger > *:nth-child(3){animation-delay:.19s}
+    .stagger > *:nth-child(4){animation-delay:.26s}
+    .stagger > *:nth-child(5){animation-delay:.33s}
+    .stagger > *:nth-child(6){animation-delay:.40s}
+    .stagger > *:nth-child(7){animation-delay:.47s}
+
+    @keyframes rise{
+      to{opacity:1;transform:translateY(0)}
+    }
+
+    @media (max-width:1180px){
+      .page{
+        grid-template-columns:1fr;
+        column-gap:0;
+      }
+      .media-rail{display:none}
+      .container{width:min(calc(100% - 1rem), 100%)}
+      .hero-grid,
+      .content-grid,
+      .world-layout,
+      .download-grid,
+      .footer-grid{
+        grid-template-columns:1fr;
+      }
+    }
+
+    @media (max-width:980px){
+      .topbar-inner{
+        grid-template-columns:auto auto;
+      }
+      .nav{
+        grid-column:1 / -1;
+        justify-content:flex-start;
+        padding-bottom:.8rem;
+      }
+      .meta-row{
+        grid-template-columns:1fr;
+      }
+      .hero h1{
+        max-width:16ch;
+        font-size:clamp(2rem, 6vw, 3.5rem);
+      }
+      .hero-watermark svg{
+        width:min(100%, 760px);
+        transform:translateX(0);
+      }
+      .hero-tools{
+        grid-template-columns:1fr;
+        max-width:100%;
+      }
+    }
+
+    @media (max-width:760px){
+      .topbar-inner{
+        grid-template-columns:1fr auto;
+        min-height:72px;
+        padding:.35rem 0;
+      }
+      .mobile-toggle{
+        display:inline-grid;
+        place-items:center;
+      }
+      .nav{
+        display:none;
+        width:100%;
+        flex-direction:column;
+        gap:.25rem;
+        padding:.2rem 0 .8rem;
+      }
+      .nav.open{display:flex}
+      .header-actions{display:none}
+      .news-item{grid-template-columns:1fr}
+      .news-date{min-height:72px}
+      .dropcap{
+        font-size:1.7em;
+      }
+      .hero-watermark{
+        opacity:.10;
+      }
+      .tool-btn{
+        grid-template-columns:auto 1fr;
+      }
+      .tool-arrow{
+        display:none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <aside class="media-rail" aria-label="Left media gallery">
+      <div class="rail-track" data-rail>
+        <article class="media-item tall">
+          <div class="media-frame">
+            <svg class="media-art" viewBox="0 0 200 340" preserveAspectRatio="none">
+              <rect width="200" height="340" fill="#331216"/>
+              <circle cx="104" cy="62" r="28" fill="#ff8b66" opacity=".16"/>
+              <path d="M0 278 C40 240, 90 260, 124 220 C154 186, 176 196, 200 182 L200 340 L0 340 Z" fill="#16090b"/>
+              <path d="M78 214 L100 110 L124 214 Z" fill="#1d0c10"/>
+              <rect x="92" y="214" width="16" height="50" fill="#100607"/>
+              <path d="M40 286 Q100 238 160 286" fill="none" stroke="#dd5642" stroke-width="2" opacity=".55"/>
+            </svg>
+          </div>
+          <div class="media-label">
+            <strong>Image Placeholder</strong>
+            <span>Cathedral ruins beneath a burning horizon</span>
+          </div>
+        </article>
+
+        <article class="media-item video">
+          <div class="media-frame">
+            <svg class="media-art" viewBox="0 0 200 260" preserveAspectRatio="none">
+              <rect width="200" height="260" fill="#120709"/>
+              <rect x="16" y="16" width="168" height="228" rx="14" fill="#1c0d10" stroke="#5e232a"/>
+              <circle cx="100" cy="130" r="34" fill="#ff8b66" opacity=".12"/>
+              <polygon points="90,112 90,148 120,130" fill="#e0c088"/>
+              <path d="M24 222 H176" stroke="#dd5642" stroke-width="2" opacity=".45"/>
+            </svg>
+          </div>
+          <div class="media-label">
+            <strong>Video Placeholder</strong>
+            <span>Gameplay reel / trailer slot</span>
+          </div>
+        </article>
+
+        <article class="media-item">
+          <div class="media-frame">
+            <svg class="media-art" viewBox="0 0 200 200" preserveAspectRatio="none">
+              <rect width="200" height="200" fill="#100608"/>
+              <circle cx="100" cy="86" r="40" fill="#7d1823" opacity=".24"/>
+              <path d="M0 170 C40 154, 70 178, 110 150 C145 126, 166 138, 200 120 L200 200 L0 200 Z" fill="#16090b"/>
+              <path d="M100 58 L114 88 L146 92 L122 114 L128 146 L100 130 L72 146 L78 114 L54 92 L86 88 Z" fill="none" stroke="#e0c088" stroke-width="2"/>
+            </svg>
+          </div>
+          <div class="media-label">
+            <strong>Image Placeholder</strong>
+            <span>Infernal sigil artwork</span>
+          </div>
+        </article>
+
+        <article class="media-item tall">
+          <div class="media-frame">
+            <svg class="media-art" viewBox="0 0 200 340" preserveAspectRatio="none">
+              <rect width="200" height="340" fill="#0d0506"/>
+              <circle cx="100" cy="72" r="30" fill="#ff8b66" opacity=".14"/>
+              <path d="M34 280 L60 188 L88 280 Z" fill="#1d0d10"/>
+              <path d="M112 280 L142 146 L170 280 Z" fill="#1b0b0e"/>
+              <rect x="51" y="280" width="18" height="48" fill="#110708"/>
+              <rect x="129" y="280" width="18" height="60" fill="#110708"/>
+              <path d="M22 312 Q100 252 178 312" fill="none" stroke="#b43f33" stroke-width="2.4" opacity=".5"/>
+            </svg>
+          </div>
+          <div class="media-label">
+            <strong>Image Placeholder</strong>
+            <span>Wasteland towers and bloodstorm sky</span>
+          </div>
+        </article>
+      </div>
+    </aside>
+
+    <div class="center-wrap">
+      <header class="topbar">
+        <div class="container topbar-inner">
+          <a href="#home" class="brand" aria-label="Project Elysium home">
+            <span class="sigil" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 2l2.1 4.4 4.9.7-3.5 3.4.8 4.8L12 13.2l-4.3 2.3.8-4.8L5 7.1l4.9-.7L12 2zm0 6.2c1.6 0 2.8 1.2 2.8 2.8S13.6 13.8 12 13.8 9.2 12.6 9.2 11 10.4 8.2 12 8.2z"/>
+              </svg>
+            </span>
+            <span>
+              <span class="brand-kicker">Official Portal</span>
+              <span class="brand-title">Project Elysium</span>
+            </span>
+          </a>
+
+          <button class="mobile-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-nav">☰</button>
+
+          <nav class="nav" id="site-nav" aria-label="Primary navigation">
+            <a href="#chronicle">Chronicle</a>
+            <a href="#realms">Realms</a>
+            <a href="#descent">Download</a>
+            <a href="#covenant">Covenant</a>
+            <a href="#support">Support</a>
+          </nav>
+
+          <div class="header-actions">
+            <a class="btn" href="#support">Account</a>
+            <a class="btn btn-primary" href="#descent">Enter the Wastes</a>
+          </div>
+        </div>
+      </header>
+
+      <main id="home">
+        <section class="hero">
+          <div class="container hero-grid">
+            <article class="panel hero-main">
+              <div class="hero-watermark" aria-hidden="true">
+                <svg viewBox="0 0 900 620" preserveAspectRatio="xMidYMid meet">
+                  <defs>
+                    <linearGradient id="skyMain" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stop-color="#3a1318"/>
+                      <stop offset="55%" stop-color="#15090b"/>
+                      <stop offset="100%" stop-color="#090405"/>
+                    </linearGradient>
+                    <linearGradient id="riftGlow" x1="0" x2="1">
+                      <stop offset="0%" stop-color="#ff8b66" stop-opacity=".82"/>
+                      <stop offset="100%" stop-color="#7d1823" stop-opacity=".62"/>
+                    </linearGradient>
+                  </defs>
+                  <rect width="900" height="620" fill="url(#skyMain)" opacity=".16"/>
+                  <circle cx="470" cy="112" r="64" fill="#ff8b66" opacity=".14"/>
+                  <circle cx="470" cy="112" r="36" fill="#ff8b66" opacity=".08"/>
+                  <path d="M0 505 C150 440, 220 470, 332 422 C430 380, 520 410, 620 370 C720 330, 800 350, 900 318 L900 620 L0 620 Z" fill="#120709"/>
+                  <path d="M0 550 C120 522, 220 560, 340 500 C430 452, 540 482, 640 430 C740 382, 820 410, 900 388 L900 620 L0 620 Z" fill="#080405"/>
+                  <path d="M450 256 L470 126 L492 256 L544 256 L502 292 L520 388 L470 346 L420 388 L438 292 L396 256 Z"
+                        fill="none" stroke="#e0c088" stroke-width="3" opacity=".82"/>
+                  <path d="M470 128 L470 346" stroke="#e0c088" stroke-width="2"/>
+                  <path d="M188 470 L218 332 L250 470 Z" fill="#1c0d10"/>
+                  <rect x="208" y="470" width="18" height="62" fill="#100607"/>
+                  <path d="M650 470 L680 300 L716 470 Z" fill="#190b0e"/>
+                  <rect x="671" y="470" width="20" height="80" fill="#100607"/>
+                  <path d="M180 545 C290 498, 372 532, 470 516 C590 496, 672 528, 800 498"
+                        fill="none" stroke="url(#riftGlow)" stroke-width="3" opacity=".55"/>
+                </svg>
+              </div>
+
+              <div class="hero-copy stagger">
+                <div class="hero-tools" role="region" aria-label="Quick access tools">
+                  <button class="tool-btn featured" type="button" data-link="https://officialgamewebsite.example" aria-label="Open the official game website">
+                    <span class="tool-icon">✠</span>
+                    <span class="tool-copy">
+                      <strong>Official Website</strong>
+                      <span>Enter the main portal, news, account tools, and public announcements.</span>
+                    </span>
+                    <span class="tool-arrow">↗</span>
+                  </button>
+
+                  <button class="tool-btn" type="button" data-link="https://itemdatabase.example" aria-label="Open searchable item database">
+                    <span class="tool-icon">⌘</span>
+                    <span class="tool-copy">
+                      <strong>Item Database</strong>
+                      <span>Search, sort by type, inspect item art, and preview hover descriptions.</span>
+                    </span>
+                    <span class="tool-arrow">↗</span>
+                  </button>
+
+                  <button class="tool-btn" type="button" data-placeholder="build-planner" aria-label="Placeholder build planner tool">
+                    <span class="tool-icon">⚒</span>
+                    <span class="tool-copy">
+                      <strong>Build Planner</strong>
+                      <span>Future tool for vocation setups, gear paths, and progression planning.</span>
+                    </span>
+                    <span class="tool-arrow">+</span>
+                  </button>
+
+                  <button class="tool-btn" type="button" data-placeholder="world-map" aria-label="Placeholder interactive world map">
+                    <span class="tool-icon">✧</span>
+                    <span class="tool-copy">
+                      <strong>Interactive World Map</strong>
+                      <span>Planned map view for hunts, cities, quest routes, and danger regions.</span>
+                    </span>
+                    <span class="tool-arrow">+</span>
+                  </button>
+
+                  <button class="tool-btn" type="button" data-placeholder="market-tracker" aria-label="Placeholder market tracker">
+                    <span class="tool-icon">₪</span>
+                    <span class="tool-copy">
+                      <strong>Market Tracker</strong>
+                      <span>Potential price board for trade goods, rare loot, and crafting materials.</span>
+                    </span>
+                    <span class="tool-arrow">+</span>
+                  </button>
+
+                  <button class="tool-btn" type="button" data-placeholder="boss-timer" aria-label="Placeholder boss timer">
+                    <span class="tool-icon">☠</span>
+                    <span class="tool-copy">
+                      <strong>Boss Timer</strong>
+                      <span>Reserved for raid windows, event countdowns, and world boss schedules.</span>
+                    </span>
+                    <span class="tool-arrow">+</span>
+                  </button>
+                </div>
+
+                <span class="eyebrow">Demonic Post-Apocalyptic Fantasy</span>
+                <h1><span class="dropcap">W</span>hen kingdoms are born, legends are forged.</h1>
+                <p class="lede">
+                  The world is not dying. It already died. What remains are broken fortresses, ash-choked roads,
+                  corrupted relics, and warbands clawing through the embers. Project Elysium casts you into a
+                  brutal fantasy frontier where power, survival, and legend are carved from ruin.
+                </p>
+                <div class="hero-actions">
+                  <a class="btn btn-primary" href="#descent">Download Client</a>
+                  <a class="btn" href="#chronicle">Latest Chronicle</a>
+                </div>
+                <div class="meta-row">
+                  <div class="meta">
+                    <strong>Burned Kingdoms</strong>
+                    <span>Explore cursed citadels, shattered roads, and desecrated battlegrounds.</span>
+                  </div>
+                  <div class="meta">
+                    <strong>Hostile Realms</strong>
+                    <span>Guild wars, contested regions, dark quests, and relentless progression.</span>
+                  </div>
+                  <div class="meta">
+                    <strong>Infernal Economy</strong>
+                    <span>Trade trophies, relics, crafted gear, and rare reagents scavenged from the dead world.</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <aside class="panel reveal">
+              <div class="panel-pad">
+                <h2 class="panel-title">Access the Dominion</h2>
+                <p style="color:var(--ash); margin:.1rem 0 1rem; line-height:1.6;">
+                  Sign in to manage your account, recover your wanderers, and descend once more into the infernal frontier.
+                </p>
+                <form>
+                  <div class="field">
+                    <label for="account-name">Email or Account Name</label>
+                    <input id="account-name" type="text" placeholder="Enter your login" />
+                  </div>
+                  <div class="field">
+                    <label for="account-password">Password</label>
+                    <input id="account-password" type="password" placeholder="Enter your password" />
+                  </div>
+                  <div style="display:flex; gap:.75rem; flex-wrap:wrap; margin-top:.4rem;">
+                    <button class="btn btn-primary" type="button">Sign In</button>
+                    <button class="btn" type="button">Create Account</button>
+                  </div>
+                </form>
+
+                <div class="seal" style="margin-top:1rem;" aria-hidden="true">
+                  <svg viewBox="0 0 500 280">
+                    <defs>
+                      <radialGradient id="sealGlow" cx="50%" cy="45%" r="50%">
+                        <stop offset="0%" stop-color="#ff8b66" stop-opacity=".3"/>
+                        <stop offset="100%" stop-color="#ff8b66" stop-opacity="0"/>
+                      </radialGradient>
+                    </defs>
+                    <circle cx="250" cy="132" r="100" fill="url(#sealGlow)"/>
+                    <circle cx="250" cy="140" r="92" fill="none" stroke="#b8935d" stroke-width="2"/>
+                    <circle cx="250" cy="140" r="66" fill="none" stroke="#e0c088" stroke-width="1.6" stroke-dasharray="5 9"/>
+                    <path d="M250 68 L278 124 L340 124 L292 164 L308 224 L250 190 L192 224 L208 164 L160 124 L222 124 Z"
+                          fill="none" stroke="#e0c088" stroke-width="2.5"/>
+                    <path d="M250 68 L250 190" stroke="#e0c088" stroke-width="2"/>
+                    <path d="M208 212 Q250 176 292 212" fill="none" stroke="#dd5642" stroke-width="2.3" opacity=".72"/>
+                  </svg>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="section" id="chronicle">
+          <div class="container">
+            <div class="section-head reveal">
+              <div>
+                <h2>The Ash Chronicle</h2>
+                <p>Campaign updates, invasion reports, service notices, and realm-wide decrees from the edge of annihilation.</p>
+              </div>
+              <a class="btn" href="#covenant">Enter the Covenant</a>
+            </div>
+
+            <div class="content-grid">
+              <div class="news-list">
+                <article class="panel news-item reveal">
+                  <div class="news-date" aria-hidden="true">
+                    <div>
+                      <strong>21</strong>
+                      <span>June</span>
+                    </div>
+                  </div>
+                  <div>
+                    <h3>The Riftstorm Has Broken Over the Outer Provinces</h3>
+                    <p>
+                      Scorched creatures and ember revenants now spill across abandoned roads and ruined sanctuaries.
+                      New hunts, trophies, and infernal reagents await players willing to challenge the storm front.
+                    </p>
+                    <div class="news-meta">
+                      <span class="pill">Invasion</span>
+                      <span class="pill">By Elysium Evolved Gaming</span>
+                    </div>
+                  </div>
+                </article>
+
+                <article class="panel news-item reveal">
+                  <div class="news-date" aria-hidden="true">
+                    <div>
+                      <strong>18</strong>
+                      <span>June</span>
+                    </div>
+                  </div>
+                  <div>
+                    <h3>Realm Transfer Edicts Updated for Conflict Zones</h3>
+                    <p>
+                      Transfer guidance has been revised to better reflect realm danger, community intensity, and
+                      world temperament before characters migrate their legacy into a new hostile wasteland.
+                    </p>
+                    <div class="news-meta">
+                      <span class="pill">Service</span>
+                      <span class="pill">Portal Update</span>
+                    </div>
+                  </div>
+                </article>
+
+                <article class="panel news-item reveal">
+                  <div class="news-date" aria-hidden="true">
+                    <div>
+                      <strong>12</strong>
+                      <span>June</span>
+                    </div>
+                  </div>
+                  <div>
+                    <h3>New Survivors Receive a Reforged Opening Journey</h3>
+                    <p>
+                      The beginning experience now offers clearer early progression, stronger tutorial structure,
+                      and a smoother route into the ruined world for first-time adventurers.
+                    </p>
+                    <div class="news-meta">
+                      <span class="pill">Update</span>
+                      <span class="pill">Game Systems</span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <div class="stack">
+                <aside class="panel reveal">
+                  <div class="panel-pad">
+                    <h3 class="panel-title">What Waits in the Wastes</h3>
+                    <ul class="feature-list">
+                      <li>
+                        <span class="feature-icon">✦</span>
+                        <span>Burned cathedrals, plague roads, siege wreckage, and cursed hunting territories.</span>
+                      </li>
+                      <li>
+                        <span class="feature-icon">⚔</span>
+                        <span>Territorial guild conflict, dangerous frontiers, and contested resource routes.</span>
+                      </li>
+                      <li>
+                        <span class="feature-icon">☍</span>
+                        <span>Loot progression, trade, quest chains, world events, and character specialization.</span>
+                      </li>
+                    </ul>
+                  </div>
+                </aside>
+
+                <aside class="panel reveal" id="covenant">
+                  <div class="panel-pad">
+                    <h3 class="panel-title">The Covenant</h3>
+                    <p style="margin:.1rem 0 0; color:var(--ash); line-height:1.6;">
+                      Gather with raiders, traders, war leaders, and lorekeepers. Follow official notices,
+                      event planning, downtime alerts, and community discussion in one unified hall.
+                    </p>
+                    <ul class="feature-list">
+                      <li>
+                        <span class="feature-icon">◎</span>
+                        <span>Official updates and support communication from Elysium Evolved Gaming.</span>
+                      </li>
+                      <li>
+                        <span class="feature-icon">✉</span>
+                        <span>Guild recruitment, strategy exchanges, and guidance for new survivors.</span>
+                      </li>
+                      <li>
+                        <span class="feature-icon">☽</span>
+                        <span>Patch notes, event calendars, and realm-specific announcements.</span>
+                      </li>
+                    </ul>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="realms">
+          <div class="container">
+            <div class="section-head reveal">
+              <div>
+                <h2>Realm Status</h2>
+                <p>Choose the world that matches your appetite for survival, conflict, and ambition.</p>
+              </div>
+            </div>
+
+            <div class="world-layout">
+              <section class="panel reveal">
+                <div class="panel-pad">
+                  <h3 class="panel-title">Active Realms</h3>
+                  <table class="status-table" aria-label="Realm status table">
+                    <thead>
+                      <tr>
+                        <th>Realm</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Gravehollow</td>
+                        <td>Optional PvP</td>
+                        <td><span class="pill"><span class="dot"></span>Online</span></td>
+                      </tr>
+                      <tr>
+                        <td>Vermis</td>
+                        <td>Open PvP</td>
+                        <td><span class="pill"><span class="dot busy"></span>Busy</span></td>
+                      </tr>
+                      <tr>
+                        <td>Black Reliquary</td>
+                        <td>Roleplay</td>
+                        <td><span class="pill"><span class="dot"></span>Online</span></td>
+                      </tr>
+                      <tr>
+                        <td>Ashen Throne</td>
+                        <td>Hardcore</td>
+                        <td><span class="pill"><span class="dot maint"></span>Maintenance</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section class="panel reveal">
+                <div class="panel-pad">
+                  <h3 class="panel-title">Realm Guidance</h3>
+                  <ul class="feature-list" style="margin-top:.35rem;">
+                    <li>
+                      <span class="feature-icon">⟁</span>
+                      <span><strong style="color:var(--gold-hi)">Gravehollow</strong> — steady progression and a broader trade economy.</span>
+                    </li>
+                    <li>
+                      <span class="feature-icon">⟁</span>
+                      <span><strong style="color:var(--gold-hi)">Vermis</strong> — intense guild war and volatile frontier politics.</span>
+                    </li>
+                    <li>
+                      <span class="feature-icon">⟁</span>
+                      <span><strong style="color:var(--gold-hi)">Black Reliquary</strong> — ceremonial gatherings and roleplay culture.</span>
+                    </li>
+                    <li>
+                      <span class="feature-icon">⟁</span>
+                      <span><strong style="color:var(--gold-hi)">Ashen Throne</strong> — harsh survival with elevated risk and reward.</span>
+                    </li>
+                  </ul>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="descent">
+          <div class="container">
+            <div class="section-head reveal">
+              <div>
+                <h2>Begin the Descent</h2>
+                <p>Install the client, prepare your account, and return to the infernal remains.</p>
+              </div>
+            </div>
+
+            <div class="download-grid">
+              <section class="panel reveal">
+                <div class="panel-pad">
+                  <h3 class="panel-title">Client Download</h3>
+                  <p style="color:#d0b99d; line-height:1.6; margin-top:.1rem;">
+                    This page is an original fantasy portal concept. It uses rewritten copy, custom styling,
+                    and open non-proprietary placeholder visuals only.
+                  </p>
+                  <div style="display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1rem;">
+                    <a href="#" class="btn btn-primary">Windows</a>
+                    <a href="#" class="btn">macOS</a>
+                    <a href="#" class="btn">Linux</a>
+                  </div>
+                  <ul class="feature-list">
+                    <li>
+                      <span class="feature-icon">✓</span>
+                      <span>Demonic post-apocalyptic presentation with independently auto-scrolling side rails.</span>
+                    </li>
+                    <li>
+                      <span class="feature-icon">✓</span>
+                      <span>Responsive semantic layout using modern CSS, HTML5, and lightweight JavaScript.</span>
+                    </li>
+                    <li>
+                      <span class="feature-icon">✓</span>
+                      <span>All branding aligned to Project Elysium and Elysium Evolved Gaming.</span>
+                    </li>
+                  </ul>
+                </div>
+              </section>
+
+              <aside class="panel reveal">
+                <div class="panel-pad">
+                  <h3 class="panel-title">Infernal Seal</h3>
+                  <div class="seal" aria-hidden="true">
+                    <svg viewBox="0 0 500 280">
+                      <defs>
+                        <radialGradient id="seal2" cx="50%" cy="50%" r="50%">
+                          <stop offset="0%" stop-color="#ff8b66" stop-opacity=".3"/>
+                          <stop offset="100%" stop-color="#ff8b66" stop-opacity="0"/>
+                        </radialGradient>
+                      </defs>
+                      <circle cx="250" cy="140" r="104" fill="url(#seal2)"/>
+                      <circle cx="250" cy="140" r="92" fill="none" stroke="#b8935d" stroke-width="2"/>
+                      <circle cx="250" cy="140" r="66" fill="none" stroke="#e0c088" stroke-width="1.6" stroke-dasharray="4 8"/>
+                      <path d="M250 66 L278 124 L342 124 L292 166 L310 226 L250 190 L190 226 L208 166 L158 124 L222 124 Z"
+                            fill="none" stroke="#e0c088" stroke-width="2.4"/>
+                      <path d="M250 66 L250 190" stroke="#e0c088" stroke-width="2"/>
+                      <path d="M206 210 Q250 176 294 210" fill="none" stroke="#dd5642" stroke-width="2.3" opacity=".72"/>
+                    </svg>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer id="support">
+        <div class="container footer-grid">
+          <div class="panel">
+            <div class="panel-pad">
+              <div class="brand" style="margin-bottom:.8rem;">
+                <span class="sigil" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 2l2.1 4.4 4.9.7-3.5 3.4.8 4.8L12 13.2l-4.3 2.3.8-4.8L5 7.1l4.9-.7L12 2z"/>
+                  </svg>
+                </span>
+                <span>
+                  <span class="brand-kicker">Published by</span>
+                  <span class="brand-title">Elysium Evolved Gaming</span>
+                </span>
+              </div>
+              <p class="footer-note">
+                This is an original themed portal mockup. It does not include proprietary logos, copyrighted text,
+                official game artwork, or protected assets.
+              </p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-pad">
+              <h3 class="panel-title">Portal</h3>
+              <div class="footer-links">
+                <a href="#chronicle">Chronicle</a>
+                <a href="#realms">Realms</a>
+                <a href="#descent">Download</a>
+                <a href="#covenant">Covenant</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-pad">
+              <h3 class="panel-title">Support</h3>
+              <div class="footer-links">
+                <a href="#">Help Center</a>
+                <a href="#">Rules</a>
+                <a href="#">Security</a>
+                <a href="#">Contact</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <aside class="media-rail" aria-label="Right media gallery">
+      <div class="rail-track" data-rail data-direction="reverse">
+        <article class="media-item video">
+          <div class="media-frame">
+            <svg class="media-art" viewBox="0 0 200 260" preserveAspectRatio="none">
+              <rect width="200" height="260" fill="#120709"/>
+              <circle cx="100" cy="98" r="36" fill="#7d1823" opacity=".2"/>
+              <rect x="16" y="16" width="168" height="228" rx="14" fill="#1a0c0f" stroke="#5e232a"/>
+              <polygon points="90,112 90,148 120,130" fill="#e0c088"/>
+              <path d="M26 220 H174" stroke="#dd5642" stroke-width="2" opacity=".42"/>
+            </svg>
+          </div>
+          <div class="media-label">
+            <strong>Video Placeholder</strong>
+            <span>Boss encounter showcase slot</span>
+          </div>
+        </article>
+
+        <article class="media-item tall">
+          <div class="media-frame">
+            <svg class="media-art" viewBox="0 0 200 340" preserveAspectRatio="none">
+              <rect width="200" height="340" fill="#0d0506"/>
+              <circle cx="94" cy="64" r="30" fill="#ff8b66" opacity=".14"/>
+              <path d="M0 284 C40 252, 90 266, 136 230 C162 210, 178 214, 200 202 L200 340 L0 340 Z" fill="#15090b"/>
+              <path d="M84 220 L102 120 L122 220 Z" fill="#1b0c0f"/>
+              <rect x="96" y="220" width="14" height="54" fill="#100607"/>
+              <path d="M34 304 Q100 250 166 304" fill="none" stroke="#b43f33" stroke-width="2.3" opacity=".54"/>
+            </svg>
+          </div>
+          <div class="media-label">
+            <strong>Image Placeholder</strong>
+            <span>Rift obelisk in a dead province</span>
+          </div>
+        </article>
+
+        <article class="media-item">
+          <div class="media-frame">
+            <svg class="media-art" viewBox="0 0 200 200" preserveAspectRatio="none">
+              <rect width="200" height="200" fill="#100608"/>
+              <circle cx="100" cy="80" r="26" fill="#ff8b66" opacity=".16"/>
+              <path d="M0 170 C44 150, 76 174, 110 154 C138 138, 164 142, 200 124 L200 200 L0 200 Z" fill="#16090b"/>
+              <path d="M60 58 H140 V126 H60 Z" fill="none" stroke="#e0c088" stroke-width="2"/>
+              <path d="M74 74 H126 M74 92 H126 M74 110 H110" stroke="#dd5642" stroke-width="2" opacity=".7"/>
+            </svg>
+          </div>
+          <div class="media-label">
+            <strong>Image Placeholder</strong>
+            <span>Quest bulletin / update art slot</span>
+          </div>
+        </article>
+
+        <article class="media-item video">
+          <div class="media-frame">
+            <svg class="media-art" viewBox="0 0 200 260" preserveAspectRatio="none">
+              <rect width="200" height="260" fill="#0f0607"/>
+              <rect x="18" y="18" width="164" height="224" rx="12" fill="#1b0c0f" stroke="#5e232a"/>
+              <circle cx="100" cy="130" r="32" fill="#ff8b66" opacity=".12"/>
+              <polygon points="92,114 92,146 118,130" fill="#e0c088"/>
+              <path d="M32 212 H168" stroke="#dd5642" stroke-width="2" opacity=".45"/>
+            </svg>
+          </div>
+          <div class="media-label">
+            <strong>Video Placeholder</strong>
+            <span>Siege montage / PvP trailer slot</span>
+          </div>
+        </article>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    const toggle = document.querySelector('.mobile-toggle');
+    const nav = document.querySelector('.nav');
+
+    if (toggle && nav) {
+      toggle.addEventListener('click', () => {
+        const isOpen = nav.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', String(isOpen));
+      });
+
+      nav.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+          nav.classList.remove('open');
+          toggle.setAttribute('aria-expanded', 'false');
+        });
+      });
+    }
+
+    function setupRail(rail){
+      const track = rail.querySelector('[data-rail]') || rail.querySelector('.rail-track');
+      if(!track) return;
+
+      const original = track.innerHTML;
+      track.innerHTML = original + original;
+
+      let offset = 0;
+      const speed = 0.35;
+      const reverse = track.dataset.direction === 'reverse';
+
+      const refreshHeight = () => {
+        rail.dataset.loopHeight = track.scrollHeight / 2;
+      };
+
+      refreshHeight();
+      window.addEventListener('resize', refreshHeight);
+
+      let lastTime = performance.now();
+
+      function animate(now){
+        const delta = now - lastTime;
+        lastTime = now;
+        const loopHeight = Number(rail.dataset.loopHeight || 0);
+
+        if(loopHeight > 0){
+          offset += (reverse ? -1 : 1) * speed * (delta / 16.6667);
+
+          if(!reverse && offset >= loopHeight){
+            offset -= loopHeight;
+          } else if(reverse && offset <= -loopHeight){
+            offset += loopHeight;
+          }
+
+          track.style.transform = `translateY(${-offset}px)`;
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    document.querySelectorAll('.media-rail').forEach(setupRail);
+
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const link = btn.dataset.link;
+        const placeholder = btn.dataset.placeholder;
+
+        if (link) {
+          window.open(link, '_blank', 'noopener,noreferrer');
+          return;
+        }
+
+        if (placeholder) {
+          const label = btn.querySelector('strong')?.textContent?.trim() || 'Feature';
+          alert(label + ' is a placeholder tool for future development.');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

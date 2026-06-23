@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Elysium — Flawless Interactive Demo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --clr-void: rgb(8, 5, 7);
+      --clr-panel-bg: rgb(18, 12, 12);
+      --clr-panel-deep: rgb(11, 7, 9);
+      --clr-outer-border: rgb(20, 160, 20);
+      --clr-text: rgb(20, 160, 20);
+      --clr-text-soft: rgb(110, 180, 110);
+      --clr-text-faint: rgb(70, 100, 70);
+      --clr-inner-border: rgb(10, 5, 6);
+      --clr-ichor: rgb(26, 45, 24);
+      --clr-sulfur: rgb(188, 168, 58);
+      --clr-accept: rgb(32, 125, 45);
+      --clr-cancel: rgb(135, 22, 30);
+      --clr-slot-bg: rgb(22, 14, 16);
+      --clr-slot-hover: rgb(34, 20, 23);
+
+      --font-heading: 'Cinzel', serif;
+      --font-body: 'IBM Plex Mono', monospace;
+      --border-radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    
+    html, body {
+      height: 100%; margin: 0;
+      background: var(--clr-void); color: var(--clr-text);
+      font-family: var(--font-body); overflow: hidden;
+      -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Ambient Outer Frame */
+    .frame {
+      position: fixed; inset: 18px; border: 3px solid var(--clr-outer-border);
+      border-radius: 24px;
+      box-shadow: inset 0 0 0 6px rgba(135, 22, 30, 0.55), inset 0 0 0 12px var(--clr-panel-bg), 0 20px 50px rgba(0, 0, 0, 0.45);
+      pointer-events: none; z-index: 9999;
+    }
+    .frame:before, .frame:after {
+      content: ""; position: absolute; left: 60px; right: 60px; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--clr-text-faint), transparent);
+    }
+    .frame:before { top: 54px; }
+    .frame:after { bottom: 54px; }
+
+    /* MAIN HUD GRID */
+    main.hud {
+      position: fixed; inset: 28px; /* Uniform boundary space */
+      display: grid; 
+      grid-template-columns: 400px 1fr 340px; 
+      grid-template-rows: auto 1fr auto; /* Header, Columns, Footer */
+      gap: 16px; 
+      pointer-events: none; user-select: none; overflow: hidden;
+    }
+
+    /* === HEADER === */
+    header.panel.titlebar {
+      grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-start; gap: 32px;
+      padding: 18px 22px; background: var(--clr-panel-bg); border-radius: var(--border-radius);
+      border: 1px solid var(--clr-outer-border);
+      box-shadow: inset 0 0 0 1px rgba(135, 22, 30, 0.45), 0 10px 30px rgba(0, 0, 0, 0.28);
+      pointer-events: auto; font-family: var(--font-heading); color: var(--clr-text);
+      position: relative; z-index: 10;
+    }
+    header.panel.titlebar .brand { display: flex; flex-direction: column; justify-content: center; flex-shrink: 0; }
+    header.panel.titlebar .brand h1 { margin: 0; font-weight: 800; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: 0.08em; text-shadow: 0 0 12px rgba(20, 160, 20, 0.18); }
+    header.panel.titlebar .brand p { margin: 4px 0 0; font-weight: 500; font-family: var(--font-body); font-size: 0.78rem; letter-spacing: 0.08em; color: var(--clr-text-faint); text-transform: uppercase; }
+
+    /* Status line restored to natural static position */
+    .statusline {
+      display: flex; gap: 12px; flex-wrap: nowrap; align-items: center;
+      font-family: var(--font-body); font-weight: 500; font-size: 0.78rem;
+      color: var(--clr-text-soft); user-select: none; position: static;
+    }
+    .statusline .chip {
+      flex-shrink: 0; padding: 8px 14px; background: rgba(26, 45, 24, 0.75);
+      border: 1px solid rgba(20, 160, 20, 0.35); border-radius: 999px;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25); cursor: default;
+      display: flex; align-items: center; justify-content: center; min-width: 90px;
+    }
+
+    /* Fused Quest Buttons */
+    .fused-buttons { display: flex; align-items: center; position: relative; }
+
+    #questBubble {
+      background: rgba(26, 45, 24, 0.75); border: 1px solid rgba(20, 160, 20, 0.35);
+      border-radius: 999px 0 0 999px; padding: 8px 12px; font-weight: 700;
+      cursor: default; user-select: none; width: 70px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--clr-text-soft); font-family: var(--font-body); font-size: 0.78rem;
+      text-align: center; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    #questDropdownButton {
+      background: rgba(26, 45, 24, 0.75); border: 1px solid rgba(20, 160, 20, 0.35);
+      border-left: none; border-radius: 0 999px 999px 0; padding: 8px 12px; font-weight: 700;
+      cursor: pointer; user-select: none; width: 210px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--clr-text-soft); font-family: var(--font-body); font-size: 0.78rem;
+      text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25); transition: background 0.2s;
+    }
+    #questDropdownButton:hover { background: rgba(36, 60, 34, 0.85); }
+
+    .quest-dropdown {
+      position: absolute; top: 100%; left: 0; margin-top: 6px;
+      background: var(--clr-panel-bg); border: 1px solid var(--clr-outer-border); border-radius: var(--border-radius);
+      box-shadow: inset 0 0 0 1px rgba(135, 22, 30, 0.45), 0 10px 30px rgba(0, 0, 0, 0.5);
+      max-height: 200px; overflow-y: auto; padding: 12px 16px; font-size: 0.85rem;
+      color: var(--clr-text-soft); z-index: 100; user-select: text; display: none;
+      white-space: normal; line-height: 1.4; width: 280px;
+      scrollbar-width: thin; scrollbar-color: rgba(20, 160, 20, 0.3) transparent;
+    }
+    .quest-dropdown::-webkit-scrollbar { width: 4px; }
+    .quest-dropdown::-webkit-scrollbar-thumb { background: rgba(20, 160, 20, 0.3); border-radius: 4px; }
+
+    .weather-container {
+      margin-left: auto; display: flex; flex-direction: column; gap: 4px;
+      font-family: var(--font-body); font-weight: 600; font-size: 0.85rem; 
+      color: var(--clr-text-soft); text-align: right; text-shadow: 0 0 6px rgba(20, 160, 20, 0.6);
+    }
+
+    /* === SIDEBAR CONTAINERS (Scrollbars Restored) === */
+    aside.leftcol, aside.rightcol {
+      display: flex; flex-direction: column; gap: 16px; align-content: start; pointer-events: auto;
+      height: 100%; 
+      overflow-y: auto; /* Restored column scrolling function */
+      overflow-x: hidden;
+      padding-right: 8px; /* Padding to accommodate the scrollbar gracefully */
+      scrollbar-width: thin; scrollbar-color: rgba(20, 160, 20, 0.3) transparent;
+    }
+    aside.leftcol::-webkit-scrollbar, aside.rightcol::-webkit-scrollbar { width: 6px; }
+    aside.leftcol::-webkit-scrollbar-thumb, aside.rightcol::-webkit-scrollbar-thumb { background: rgba(20, 160, 20, 0.3); border-radius: 4px; }
+
+    /* === LEFT COLUMN INTERNAL PANELS === */
+    aside.leftcol section.panel.section:nth-child(1) { flex: 0 0 auto; }
+    aside.leftcol section.panel.section:nth-child(2) { flex: 0 0 auto; min-height: 160px; overflow-y: auto; }
+    aside.leftcol section.panel.section:nth-child(3) { flex: 0 0 auto; height: auto; }
+
+    /* === RIGHT COLUMN INTERNAL PANELS === */
+    /* System Log Window Vertical Size Corrected */
+    aside.rightcol section.panel.section:nth-child(1) { 
+      flex: 0 0 auto; 
+      height: 280px; /* Corrected, structured vertical size */
+      overflow-y: auto; 
+      scrollbar-width: thin; scrollbar-color: rgba(20, 160, 20, 0.3) transparent;
+    }
+    aside.rightcol section.panel.section:not(:nth-child(1)) { flex: 0 0 auto; }
+
+    /* === CENTER COLUMN MAP === */
+    section.centercol {
+      position: relative; pointer-events: auto; display: flex; justify-content: center; align-items: stretch;
+      background: var(--clr-panel-bg); border-radius: var(--border-radius); border: 1px solid var(--clr-outer-border);
+      box-shadow: inset 0 0 0 1px rgba(135, 22, 30, 0.45), 0 20px 50px rgba(0, 0, 0, 0.45);
+      padding: 12px; box-sizing: border-box; overflow: hidden;
+      height: 100%; width: 100%;
+    }
+
+    .map-shell {
+      width: 100%; height: 100%; border-radius: 24px; position: relative; overflow: hidden;
+      background: var(--clr-panel-bg); border: 1px solid rgba(20, 160, 20, 0.35);
+      box-shadow: inset 0 0 0 1px rgba(135, 22, 30, 0.4), 0 24px 70px rgba(0, 0, 0, 0.4);
+      display: flex; flex-direction: column;
+    }
+
+    canvas#gameCanvas, canvas.rain-canvas, canvas.snow-canvas {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 24px;
+    }
+    canvas#gameCanvas { image-rendering: pixelated; image-rendering: crisp-edges; background: var(--clr-void); z-index: 1; }
+    .fog-overlay { position: absolute; inset: 0; background: rgba(180, 180, 180, 0.15); pointer-events: none; mix-blend-mode: screen; border-radius: 24px; opacity: 0; transition: opacity 1s ease; z-index: 10; }
+    .rain-canvas, .snow-canvas { z-index: 11; display: none; pointer-events: none; }
+
+    .crosshair { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+    .crosshair:before, .crosshair:after { content: ""; position: absolute; background: rgba(20, 160, 20, 0.12); }
+    .crosshair:before { left: 50%; top: 0; bottom: 0; width: 1px; transform: translateX(-0.5px); }
+    .crosshair:after { top: 50%; left: 0; right: 0; height: 1px; transform: translateY(-0.5px); }
+
+    .banner {
+      position: absolute; top: 18px; left: 18px; right: 18px; display: flex; justify-content: center;
+      pointer-events: none; font-family: var(--font-body); font-weight: 600; color: var(--clr-accept);
+      text-shadow: 0 0 12px var(--clr-accept); z-index: 20;
+    }
+    .banner span {
+      padding: 12px 16px; border-radius: 999px; background: rgba(32, 125, 45, 0.16); border: 1px solid rgba(32, 125, 45, 0.3);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); opacity: 0; transform: translateY(-12px); transition: all 0.25s ease;
+    }
+    .banner.show span { opacity: 1; transform: translateY(0); }
+
+    /* Generic Panel Style */
+    section.panel.section {
+      padding: 16px 16px 14px; background: var(--clr-panel-bg); border-radius: var(--border-radius);
+      border: 1px solid var(--clr-outer-border); box-shadow: inset 0 0 0 1px rgba(135, 22, 30, 0.45), 0 10px 30px rgba(0, 0, 0, 0.28);
+      font-family: var(--font-body); color: var(--clr-text-soft); user-select: none;
+    }
+    section.panel.section h2 { margin: 0 0 10px; font-family: var(--font-heading); font-weight: 700; font-size: 1rem; letter-spacing: 0.08em; color: var(--clr-text); }
+    section.panel.section p.subtle { font-size: 0.8rem; line-height: 1.5; color: var(--clr-text-faint); margin-bottom: 0; }
+
+    /* UI Components */
+    .meter { margin: 12px 0; }
+    .meter-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.78rem; font-weight: 500; }
+    .bar { height: 14px; background: var(--clr-slot-bg); border: 1px solid var(--clr-inner-border); border-radius: 999px; overflow: hidden; position: relative; }
+    .bar > span { display: block; height: 100%; width: 50%; background: linear-gradient(90deg, rgb(135, 22, 30), rgb(210, 42, 52)); box-shadow: 0 0 18px rgba(210, 42, 52, 0.25); transition: width 0.2s ease; }
+    .bar.hp > span { background: linear-gradient(90deg, rgb(143, 13, 22), rgb(221, 57, 67)); }
+    .bar.regen > span { background: linear-gradient(90deg, rgb(32, 125, 45), rgb(56, 197, 91)); }
+
+    .ailments { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .ailment { padding: 8px 10px; border-radius: 999px; font-size: 0.74rem; border: 1px solid rgba(20, 160, 20, 0.08); background: var(--clr-slot-bg); color: var(--clr-text-soft); transition: all 0.2s ease; }
+    .ailment.poison { border-color: rgb(85, 124, 58); color: rgb(183, 217, 143); }
+    .ailment.cleansed { opacity: 0.35; text-decoration: line-through; transform: scale(0.96); }
+
+    .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-top: 14px; font-size: 0.76rem; color: var(--clr-text-faint); }
+    .legend div { display: flex; align-items: center; gap: 10px; }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(20, 160, 20, 0.12); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
+
+    .log { padding-right: 4px; font-size: 0.77rem; line-height: 1.45; }
+    .log p { margin: 0 0 10px; opacity: 0; transform: translateY(10px); animation: rise 0.45s ease forwards; }
+    @keyframes rise { to { opacity: 1; transform: translateY(0); } }
+
+    /* === FOOTER === */
+    footer.panel.controls {
+      grid-column: 1 / -1; 
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 22px; gap: 16px; min-height: 84px; pointer-events: auto;
+      background: var(--clr-panel-bg); border: 1px solid var(--clr-outer-border);
+      border-radius: var(--border-radius);
+      box-shadow: inset 0 0 0 1px rgba(135, 22, 30, 0.45), 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+    .controls .keys { display: flex; flex-wrap: wrap; gap: 10px; }
+    .key {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 34px; height: 34px; padding: 0 10px; border-radius: 10px;
+      border: 1px solid rgba(20, 160, 20, 0.35); background: rgba(26, 45, 24, 0.78);
+      color: var(--clr-text-soft); font-size: 0.78rem; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+    }
+    .objective-text { color: var(--clr-text-faint); font-size: 0.82rem; max-width: 700px; text-align: right; line-height: 1.4; }
+
+  </style>
+</head>
+<body>
+  <div class="frame" aria-hidden="true"></div>
+
+  <main class="hud" role="main" aria-label="Elysium Starter Town Sanctuary Demo">
+    
+    <header class="panel titlebar reveal">
+      <div class="brand">
+        <h1>THE SANCTUARY OF ELYSIUM</h1>
+        <p>starter town protection zone simulation // cyber-victorian eldritch field test</p>
+      </div>
+      
+      <div class="statusline" aria-live="polite">
+        <div class="chip">WORLD: ARCHIPELAGO</div>
+        <div class="chip">MODE: PLAYABLE DEMO</div>
+        
+        <div class="fused-buttons">
+          <div id="questBubble">QUEST</div>
+          <div id="questDropdownButton" tabindex="0" aria-expanded="false" aria-controls="questDropdown">
+            <!-- Text controlled by JS -->
+          </div>
+          <div class="quest-dropdown" id="questDropdown" role="region" aria-label="Quest summary" style="display:none;">
+            <p>
+              <strong>Objective:</strong> Move the pilgrim into the sanctuary ring around the starter town.<br><br>
+              Watch the status effects cleanse and the regeneration surge. Press E near Beds or Religious Altars to set your respawn point. Press K to simulate death. Press R to reset.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="weather-container">
+        <span id="weatherIndicator" aria-live="polite">Clear</span>
+        <span id="seasonIndicator" aria-live="polite">Spring</span>
+        <span id="timeIndicator" aria-live="polite">Day</span>
+      </div>
+    </header>
+
+    <aside class="leftcol">
+      <section class="panel section" aria-label="Player Vital Register">
+        <h2>PLAYER VITAL REGISTER</h2>
+        <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="200" aria-label="Player health">
+          <div class="meter-label"><span>HP</span><span id="hpText">200 / 1000</span></div>
+          <div class="bar hp"><span id="hpBar"></span></div>
+        </div>
+        <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="15" aria-valuenow="5" aria-label="Health regeneration rate">
+          <div class="meter-label"><span>REGEN / TICK</span><span id="regenText">5</span></div>
+          <div class="bar regen"><span id="regenBar" style="width:12%"></span></div>
+        </div>
+        <p class="subtle">
+          Outside the town perimeter, regeneration is weak and the world remains hostile. Inside the sanctuary field, regeneration rises to <strong>300%</strong> and all dark ailments are purged except <strong>Poison</strong>.
+        </p>
+      </section>
+
+      <section class="panel section" aria-label="Player afflictions">
+        <h2>AFFLICTIONS</h2>
+        <div class="ailments" id="ailments" aria-live="polite"></div>
+      </section>
+
+      <section class="panel section" aria-label="Map legend">
+        <h2>MAP LEGEND</h2>
+        <div class="legend">
+          <div><span class="swatch" style="background: var(--clr-panel-bg)"></span> Deep Water</div>
+          <div><span class="swatch" style="background: var(--clr-ichor)"></span> River</div>
+          <div><span class="swatch" style="background: var(--clr-slot-bg)"></span> Shore</div>
+          <div><span class="swatch" style="background: var(--clr-text-faint)"></span> Grass</div>
+          <div><span class="swatch" style="background: var(--clr-ichor)"></span> Forest</div>
+          <div><span class="swatch" style="background: var(--clr-slot-hover)"></span> Mountain</div>
+          <div><span class="swatch" style="background: var(--clr-text-soft)"></span> Snow</div>
+          <div><span class="swatch" style="background: var(--clr-cancel)"></span> Town Ground</div>
+          <div><span class="swatch" style="background: var(--clr-inner-border)"></span> Town Walls</div>
+          <div><span class="swatch" style="background: var(--clr-panel-deep)"></span> Town Roads</div>
+          <div><span class="swatch" style="background: var(--clr-cancel)"></span> Altar</div>
+          <div><span class="swatch" style="background: var(--clr-accept)"></span> Merchant Dist.</div>
+          <div><span class="swatch" style="background: #7a4a00"></span> Bed</div>
+          <div><span class="swatch" style="background: #a67c00"></span> Rel. Altar</div>
+        </div>
+      </section>
+    </aside>
+
+    <section class="centercol">
+      <div class="map-shell">
+        <canvas id="gameCanvas" aria-label="Playable world map demo"></canvas>
+        <div class="fog-overlay" id="fogOverlay"></div>
+        <canvas id="rainCanvas" class="rain-canvas" aria-hidden="true"></canvas>
+        <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
+        <div class="crosshair"></div>
+        <div class="banner" id="banner" role="alert" aria-live="assertive"><span id="bannerText">Sanctuary field engaged.</span></div>
+      </div>
+    </section>
+
+    <aside class="rightcol">
+      <section class="panel section" aria-label="System log">
+        <h2>SYSTEM LOG</h2>
+        <div class="log" id="log" aria-live="polite"></div>
+      </section>
+
+      <section class="panel section" aria-label="Starter town dossier">
+        <h2>STARTER TOWN DOSSIER</h2>
+        <p class="subtle">
+          The town sits at the world’s center, enclosed by ritual walls and divided by a cruciform road layout. A red central altar marks the default respawn locus. The green district to the northeast is reserved for the infernal merchant interface we saved for later integration.
+        </p>
+      </section>
+
+      <section class="panel section" aria-label="Sanctuary law">
+        <h2>SANCTUARY LAW</h2>
+        <p class="subtle">
+          Entering the 5-tile protection perimeter immediately removes <strong>Bleed</strong>, <strong>Curse</strong>, and <strong>Rot</strong>. <strong>Poison remains</strong>. Health regeneration is multiplied while the player remains within the field.
+        </p>
+      </section>
+
+      <section class="panel section" aria-label="Respawn point info">
+        <h2>RESPAWN POINT</h2>
+        <p id="respawnInfo" class="subtle">Current respawn point: <strong>Starter Town Altar</strong></p>
+        <p class="subtle">Press <strong>E</strong> near a Bed or Religious Altar to set your respawn point.</p>
+        <p class="subtle">Press <strong>K</strong> to simulate death and respawn.</p>
+      </section>
+    </aside>
+
+    <footer class="panel controls" role="contentinfo">
+      <div class="keys" aria-label="Movement keys">
+        <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span>
+        <span class="key">↑</span><span class="key">←</span><span class="key">↓</span><span class="key">→</span>
+        <span class="key">E</span><span class="key">K</span><span class="key">R</span>
+      </div>
+      <div class="objective-text">
+        Move the pilgrim into the sanctuary ring around the starter town. Watch the status effects cleanse and the regeneration surge. Press <strong>E</strong> to set respawn point near Beds or Altars. Press <strong>K</strong> to simulate death. Press <strong>R</strong> to reset.
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    // === UI Interactions ===
+    (function initUI() {
+      const questDropdownButton = document.getElementById('questDropdownButton');
+      const questDropdown = document.getElementById('questDropdown');
+      let hoverTimeout;
+
+      // Active Quest Logic
+      let currentActiveQuest = "THE PILGRIM'S JOURNEY";
+      function setQuestTitle(title) {
+        currentActiveQuest = title;
+        questDropdownButton.innerHTML = `▼ ${title}`;
+      }
+      setQuestTitle(currentActiveQuest); 
+
+      const showDropdown = () => {
+        clearTimeout(hoverTimeout);
+        questDropdownButton.setAttribute('aria-expanded', 'true');
+        questDropdown.style.display = 'block';
+      };
+
+      const hideDropdown = () => {
+        // Buffer allows moving mouse to scrollable box smoothly
+        hoverTimeout = setTimeout(() => {
+          questDropdownButton.setAttribute('aria-expanded', 'false');
+          questDropdown.style.display = 'none';
+        }, 150);
+      };
+
+      questDropdownButton.addEventListener('mouseenter', showDropdown);
+      questDropdownButton.addEventListener('mouseleave', hideDropdown);
+      questDropdownButton.addEventListener('focus', showDropdown);
+      questDropdownButton.addEventListener('blur', hideDropdown);
+
+      questDropdown.addEventListener('mouseenter', showDropdown);
+      questDropdown.addEventListener('mouseleave', hideDropdown);
+      
+      window.updateActiveQuest = setQuestTitle;
+    })();
+
+
+    // === Setup & Constants ===
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const rainCanvas = document.getElementById('rainCanvas');
+    const rainCtx = rainCanvas.getContext('2d');
+    const snowCanvas = document.getElementById('snowCanvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    const fogOverlay = document.getElementById('fogOverlay');
+    const shell = document.querySelector('.map-shell');
+
+    const WORLD = 160;
+    const TILE = 4; // Logical pixel base
+    const TOWN_CENTER = { x: Math.floor(WORLD / 2), y: Math.floor(WORLD / 2) };
+    const TOWN_RADIUS = 14;
+    const PROTECTION_RADIUS = TOWN_RADIUS + 5;
+
+    const BIOMES = {
+      DEEP_WATER: 0, SHALLOW_WATER: 1, SAND: 2, GRASS: 3, FOREST: 4,
+      MOUNTAIN: 5, SNOW: 6, RIVER: 7, TOWN: 8, BED: 9, RELIGIOUS_ALTAR: 10
+    };
+    let COLORS;
+
+    // Element References
+    const hpBar = document.getElementById('hpBar');
+    const hpText = document.getElementById('hpText');
+    const regenText = document.getElementById('regenText');
+    const regenBar = document.getElementById('regenBar');
+    const ailmentsEl = document.getElementById('ailments');
+    const logEl = document.getElementById('log');
+    const banner = document.getElementById('banner');
+    const bannerText = document.getElementById('bannerText');
+    const respawnInfo = document.getElementById('respawnInfo');
+    const timeIndicator = document.getElementById('timeIndicator');
+    const seasonIndicator = document.getElementById('seasonIndicator');
+    const weatherIndicator = document.getElementById('weatherIndicator');
+
+    // === UTILS ===
+    function getCSS(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+    function dist(ax, ay, bx, by){ return Math.hypot(ax - bx, ay - by); }
+    function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+    function addLog(text){
+      const p = document.createElement('p'); p.textContent = text;
+      logEl.prepend(p);
+      while(logEl.children.length > 20) logEl.removeChild(logEl.lastChild);
+    }
+    function showBanner(text){
+      bannerText.textContent = text;
+      banner.classList.add('show');
+      clearTimeout(showBanner._t);
+      showBanner._t = setTimeout(()=> banner.classList.remove('show'), 1800);
+    }
+
+    // === WORLD GEN ===
+    function smoothNoise(size, seed, octaves = 5){
+      let grid = Array.from({length:size}, () => Array(size).fill(0).map(() => Math.random()));
+      for(let i = 0; i < octaves; i++){
+        const k = Math.max(1, 2 ** (octaves - i - 1));
+        const next = Array.from({length:size}, () => Array(size).fill(0));
+        for(let y=0; y<size; y++){
+          for(let x=0; x<size; x++){
+            const a = grid[y][x], b = grid[(y + k) % size][x];
+            const c = grid[y][(x + k) % size], d = grid[(y + k) % size][(x + k) % size];
+            next[y][x] = (a + b + c + d) * 0.25;
+          }
+        }
+        grid = next;
+      }
+      let min = Infinity, max = -Infinity;
+      for(let y=0; y<size; y++){
+        for(let x=0; x<size; x++){
+          if(grid[y][x] < min) min = grid[y][x];
+          if(grid[y][x] > max) max = grid[y][x];
+        }
+      }
+      const range = max - min || 1;
+      for(let y=0; y<size; y++){
+        for(let x=0; x<size; x++){ grid[y][x] = (grid[y][x] - min) / range; }
+      }
+      return grid;
+    }
+
+    const world = Array.from({length:WORLD}, () => Array(WORLD).fill(BIOMES.DEEP_WATER));
+    const protection = Array.from({length:WORLD}, () => Array(WORLD).fill(false));
+    const respawnObjects = [];
+
+    function generateWorld(){
+      const heightmap = smoothNoise(WORLD, 42, 5);
+      const riverNoise = smoothNoise(WORLD, 99, 6);
+      const shapeNoise = smoothNoise(WORLD, 7, 3);
+
+      for(let y=0; y<WORLD; y++){
+        for(let x=0; x<WORLD; x++){
+          const d = dist(x, y, WORLD/2, WORLD/2);
+          let organicMask = 1 - (d / (WORLD * 0.45)) + (shapeNoise[y][x] * 0.5 - 0.25);
+          organicMask = clamp(organicMask, 0, 1);
+          const h = heightmap[y][x] * organicMask;
+          let biome = BIOMES.DEEP_WATER;
+
+          if(h < 0.2) biome = BIOMES.DEEP_WATER;
+          else if(h < 0.25) biome = BIOMES.SHALLOW_WATER;
+          else if(h < 0.30) biome = BIOMES.SAND;
+          else if(h < 0.50) biome = BIOMES.GRASS;
+          else if(h < 0.70) biome = BIOMES.FOREST;
+          else if(h < 0.85) biome = BIOMES.MOUNTAIN;
+          else biome = BIOMES.SNOW;
+
+          const river = (Math.abs(riverNoise[y][x] - 0.5) < 0.022) && h >= 0.25 && h < 0.65;
+          if(river) biome = BIOMES.RIVER;
+          world[y][x] = biome;
+        }
+      }
+
+      for(let y=0; y<WORLD; y++){
+        for(let x=0; x<WORLD; x++){
+          const d = dist(x, y, TOWN_CENTER.x, TOWN_CENTER.y);
+          if(d <= PROTECTION_RADIUS) protection[y][x] = true;
+          if(d <= TOWN_RADIUS) world[y][x] = BIOMES.TOWN;
+        }
+      }
+
+      const bedPositions = [{x: TOWN_CENTER.x + 10, y: TOWN_CENTER.y + 5}, {x: TOWN_CENTER.x - 12, y: TOWN_CENTER.y + 8}];
+      const altarPositions = [{x: TOWN_CENTER.x + 15, y: TOWN_CENTER.y - 10}, {x: TOWN_CENTER.x - 14, y: TOWN_CENTER.y - 12}];
+
+      bedPositions.forEach(pos => { world[pos.y][pos.x] = BIOMES.BED; respawnObjects.push({type: 'Bed', x: pos.x, y: pos.y}); });
+      altarPositions.forEach(pos => { world[pos.y][pos.x] = BIOMES.RELIGIOUS_ALTAR; respawnObjects.push({type: 'Religious Altar', x: pos.x, y: pos.y}); });
+    }
+
+    // === PLAYER ===
+    const player = {
+      x: TOWN_CENTER.x + 28, y: TOWN_CENTER.y + 2,
+      hp: 200, maxHp: 1000, baseRegen: 5,
+      ailments: ['Bleed', 'Curse', 'Rot', 'Poison'], speed: 8,
+      inSanctuary: false,
+      respawnPoint: {x: TOWN_CENTER.x, y: TOWN_CENTER.y, name: 'Starter Town Altar'}
+    };
+
+    let keys = {};
+    let last = performance.now();
+    let viewOffsetX = 0, viewOffsetY = 0;
+    let isDragging = false, dragStartX = 0, dragStartY = 0, dragViewStartX = 0, dragViewStartY = 0;
+
+    // === SYSTEMS ===
+    const DAY_LENGTH_MS = 120000; let dayTime = 0;
+    const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter']; let seasonIndex = 0;
+    const SEASON_LENGTH_MS = 480000; let seasonTime = 0;
+    const WEATHER_TYPES = ['Clear', 'Fog', 'Rain', 'Snow']; let currentWeather = 'Clear';
+    let weatherDuration = 0, weatherTimer = 0;
+
+    const rainDrops = []; const MAX_RAIN_DROPS = 150;
+    const snowFlakes = []; const MAX_SNOW_FLAKES = 100;
+
+    function initRain(){
+      rainDrops.length = 0;
+      for(let i=0; i<MAX_RAIN_DROPS; i++){
+        rainDrops.push({x: Math.random()*canvas.width, y: Math.random()*canvas.height, length: 10+Math.random()*10, speed: 300+Math.random()*200, drift: (Math.random()-0.5)*20});
+      }
+    }
+    function initSnow(){
+      snowFlakes.length = 0;
+      for(let i=0; i<MAX_SNOW_FLAKES; i++){
+        snowFlakes.push({x: Math.random()*canvas.width, y: Math.random()*canvas.height, radius: 1+Math.random()*2, speed: 30+Math.random()*20, drift: (Math.random()-0.5)*20});
+      }
+    }
+
+    function updateRain(dt){
+      rainCtx.clearRect(0, 0, canvas.width, canvas.height);
+      rainCtx.strokeStyle = 'rgba(180, 180, 255, 0.4)'; rainCtx.lineWidth = 1;
+      rainDrops.forEach(drop => {
+        drop.y += drop.speed * dt; drop.x += drop.drift * dt;
+        if(drop.y > canvas.height){ drop.y = -drop.length; drop.x = Math.random()*canvas.width; }
+        if(drop.x > canvas.width) drop.x = 0; if(drop.x < 0) drop.x = canvas.width;
+        rainCtx.beginPath(); rainCtx.moveTo(drop.x, drop.y); rainCtx.lineTo(drop.x, drop.y + drop.length); rainCtx.stroke();
+      });
+    }
+
+    function updateSnow(dt){
+      snowCtx.clearRect(0, 0, canvas.width, canvas.height);
+      snowCtx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      snowFlakes.forEach(flake => {
+        flake.y += flake.speed * dt; flake.x += flake.drift * dt;
+        if(flake.y > canvas.height){ flake.y = -flake.radius; flake.x = Math.random()*canvas.width; }
+        if(flake.x > canvas.width) flake.x = 0; if(flake.x < 0) flake.x = canvas.width;
+        snowCtx.beginPath(); snowCtx.arc(flake.x, flake.y, flake.radius, 0, Math.PI*2); snowCtx.fill();
+      });
+    }
+
+    function setWeather(weather){
+      currentWeather = weather; weatherIndicator.textContent = weather; weatherTimer = 0;
+      weatherDuration = 20000 + Math.random() * 20000;
+      if(weather === 'Rain') initRain(); if(weather === 'Snow') initSnow();
+      fogOverlay.style.opacity = (weather === 'Fog') ? '0.15' : '0';
+      rainCanvas.style.display = (weather === 'Rain') ? 'block' : 'none';
+      snowCanvas.style.display = (weather === 'Snow') ? 'block' : 'none';
+    }
+
+    const seasonWeatherWeights = {
+      Spring: {Clear: 0.5, Fog: 0.3, Rain: 0.2, Snow: 0},
+      Summer: {Clear: 0.7, Fog: 0.1, Rain: 0.2, Snow: 0},
+      Autumn: {Clear: 0.4, Fog: 0.3, Rain: 0.2, Snow: 0.1},
+      Winter: {Clear: 0.3, Fog: 0.2, Rain: 0, Snow: 0.5}
+    };
+    function chooseWeatherForSeason(season){
+      const weights = seasonWeatherWeights[season];
+      const total = Object.values(weights).reduce((a,b)=>a+b,0);
+      let r = Math.random() * total;
+      for(const w in weights){ if(r < weights[w]) return w; r -= weights[w]; }
+      return 'Clear';
+    }
+    function updateWeatherAndSeason(dt){
+      seasonTime += dt * 1000;
+      if(seasonTime > SEASON_LENGTH_MS){
+        seasonTime -= SEASON_LENGTH_MS; seasonIndex = (seasonIndex + 1) % SEASONS.length;
+        seasonIndicator.textContent = SEASONS[seasonIndex];
+        addLog(`Season changed to ${SEASONS[seasonIndex]}.`);
+        setWeather(chooseWeatherForSeason(SEASONS[seasonIndex]));
+      }
+      weatherTimer += dt * 1000;
+      if(weatherTimer > weatherDuration){
+        setWeather(chooseWeatherForSeason(SEASONS[seasonIndex]));
+        addLog(`Weather changed to ${currentWeather}.`);
+      }
+      if(currentWeather === 'Rain') updateRain(dt); else rainCtx.clearRect(0,0,canvas.width,canvas.height);
+      if(currentWeather === 'Snow') updateSnow(dt); else snowCtx.clearRect(0,0,canvas.width,canvas.height);
+    }
+
+    function tryCleanse(){
+      const before = [...player.ailments];
+      player.ailments = player.ailments.filter(a => a === 'Poison');
+      const removed = before.filter(a => a !== 'Poison');
+      if(removed.length){ addLog(`Sanctuary purge complete: ${removed.join(', ')} removed. Poison persists.`); }
+    }
+
+    function clampViewOffset(){
+      const worldPx = WORLD * TILE;
+      if (canvas.width > worldPx) { viewOffsetX = (canvas.width - worldPx) / 2; } 
+      else { viewOffsetX = clamp(viewOffsetX, canvas.width - worldPx, 0); }
+      if (canvas.height > worldPx) { viewOffsetY = (canvas.height - worldPx) / 2; } 
+      else { viewOffsetY = clamp(viewOffsetY, canvas.height - worldPx, 0); }
+    }
+
+    function resizeCanvas() {
+      const w = shell.clientWidth;
+      const h = shell.clientHeight;
+      if(canvas.width !== w || canvas.height !== h) {
+        canvas.width = w; canvas.height = h;
+        rainCanvas.width = w; rainCanvas.height = h;
+        snowCanvas.width = w; snowCanvas.height = h;
+        clampViewOffset();
+      }
+    }
+
+    function resetGame(){
+      player.x = TOWN_CENTER.x + 28; player.y = TOWN_CENTER.y + 2; player.hp = 200;
+      player.ailments = ['Bleed', 'Curse', 'Rot', 'Poison']; player.inSanctuary = false;
+      player.respawnPoint = {x: TOWN_CENTER.x, y: TOWN_CENTER.y, name: 'Starter Town Altar'};
+      updateRespawnInfo(); addLog('Simulation reset. Pilgrim displaced outside sanctuary bounds.');
+      renderAilments(); updateHUD(); showBanner('Field state reset.');
+      viewOffsetX = 0; viewOffsetY = 0;
+      clampViewOffset();
+    }
+
+    window.addEventListener('keydown', e=>{
+      const k = e.key.toLowerCase(); keys[k] = true;
+      if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+      if(k === 'r') resetGame();
+    });
+    window.addEventListener('keyup', e=>{ keys[e.key.toLowerCase()] = false; });
+    shell.addEventListener('mousedown', e => {
+      isDragging = true; dragStartX = e.clientX; dragStartY = e.clientY;
+      dragViewStartX = viewOffsetX; dragViewStartY = viewOffsetY; shell.style.cursor = 'grabbing';
+    });
+    window.addEventListener('mouseup', e => { isDragging = false; shell.style.cursor = 'default'; });
+    window.addEventListener('mousemove', e => {
+      if(isDragging){
+        viewOffsetX = dragViewStartX + (e.clientX - dragStartX);
+        viewOffsetY = dragViewStartY + (e.clientY - dragStartY);
+        clampViewOffset();
+      }
+    });
+    window.addEventListener('resize', resizeCanvas);
+
+    function update(dt){
+      resizeCanvas(); 
+      dayTime += dt * (1000 / DAY_LENGTH_MS); if(dayTime > 1) dayTime -= 1;
+      updateWeatherAndSeason(dt);
+
+      let dx = 0, dy = 0;
+      if(keys['w']) dy -= 1; if(keys['s']) dy += 1; if(keys['a']) dx -= 1; if(keys['d']) dx += 1;
+      if(dx || dy){
+        const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+        const nx = clamp(player.x + dx * player.speed * dt, 0, WORLD - 1);
+        const ny = clamp(player.y + dy * player.speed * dt, 0, WORLD - 1);
+        if(world[Math.floor(ny)][Math.floor(nx)] !== BIOMES.DEEP_WATER){ player.x = nx; player.y = ny; }
+      }
+
+      let panX = 0, panY = 0;
+      if(keys['arrowleft']) panX += 300 * dt; if(keys['arrowright']) panX -= 300 * dt;
+      if(keys['arrowup']) panY += 300 * dt; if(keys['arrowdown']) panY -= 300 * dt;
+      if(panX || panY){ viewOffsetX += panX; viewOffsetY += panY; clampViewOffset(); }
+
+      const nowIn = protection[Math.floor(player.y)][Math.floor(player.x)];
+      if(nowIn && !player.inSanctuary){
+        tryCleanse(); showBanner('Sanctuary field engaged. Ailments purged.');
+        addLog('Pilgrim crossed the protection perimeter. Regeneration amplified 300%.');
+      }
+      player.inSanctuary = nowIn;
+
+      if(keys['e']){
+        const interactObj = respawnObjects.find(o => dist(o.x, o.y, Math.floor(player.x), Math.floor(player.y)) <= 2);
+        if(interactObj){
+          player.respawnPoint = {x: interactObj.x, y: interactObj.y, name: interactObj.type};
+          updateRespawnInfo(); addLog(`Respawn point set to ${interactObj.type} at (${interactObj.x}, ${interactObj.y}).`);
+          showBanner(`Respawn point set: ${interactObj.type}`); keys['e'] = false;
+        }
+      }
+      if(keys['k']){ simulateDeath(); keys['k'] = false; }
+
+      const isNight = dayTime < 0.25 || dayTime > 0.75;
+      const regenMultiplier = player.inSanctuary ? 3 : 1;
+      const nightPenalty = isNight ? 0.7 : 1;
+      const regen = player.baseRegen * regenMultiplier * nightPenalty;
+      player.hp = clamp(player.hp + regen * dt, 0, player.maxHp);
+      updateHUD(regen); updateTimeIndicator();
+    }
+
+    function simulateDeath(){
+      addLog('Player has died! Respawning...'); player.hp = player.maxHp; player.ailments = [];
+      player.x = player.respawnPoint.x + 0.5; player.y = player.respawnPoint.y + 0.5;
+      showBanner(`Respawned at ${player.respawnPoint.name}`); renderAilments(); updateHUD();
+    }
+
+    function drawWorld(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.save(); ctx.translate(viewOffsetX, viewOffsetY);
+
+      const startX = Math.max(0, Math.floor(-viewOffsetX / TILE));
+      const startY = Math.max(0, Math.floor(-viewOffsetY / TILE));
+      const endX = Math.min(WORLD, startX + Math.ceil(canvas.width / TILE) + 1);
+      const endY = Math.min(WORLD, startY + Math.ceil(canvas.height / TILE) + 1);
+
+      for(let y = startY; y < endY; y++){
+        for(let x = startX; x < endX; x++){
+          ctx.fillStyle = COLORS[world[y][x]]; 
+          ctx.fillRect(x * TILE, y * TILE, Math.ceil(TILE), Math.ceil(TILE));
+        }
+      }
+
+      ctx.strokeStyle = 'rgba(95,223,131,0.35)'; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.arc((TOWN_CENTER.x + 0.5) * TILE, (TOWN_CENTER.y + 0.5) * TILE, PROTECTION_RADIUS * TILE, 0, Math.PI * 2); ctx.stroke();
+      respawnObjects.forEach(o => { ctx.fillStyle = o.type === 'Bed' ? '#7a4a00' : '#a67c00'; ctx.fillRect(o.x * TILE, o.y * TILE, TILE, TILE); });
+
+      const px = (player.x + 0.5) * TILE, py = (player.y + 0.5) * TILE;
+      if(player.inSanctuary){
+        ctx.beginPath(); ctx.arc(px, py, TILE * 1.6 + Math.sin(performance.now() * 0.01) * 1.4, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(95,223,131,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(px, py, TILE * 0.8, 0, Math.PI * 2); ctx.fillStyle = '#f4efe8'; ctx.fill();
+      ctx.strokeStyle = getCSS('--clr-void'); ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px, py - TILE * 0.7); ctx.lineTo(px, py + TILE * 0.7); ctx.moveTo(px - TILE * 0.7, py); ctx.lineTo(px + TILE * 0.7, py);
+      ctx.strokeStyle = getCSS('--clr-cancel'); ctx.lineWidth = 1.5; ctx.stroke();
+
+      ctx.restore();
+      drawDayNightOverlay();
+    }
+
+    function drawDayNightOverlay(){
+      let opacity = 0;
+      if(dayTime < 0.25) opacity = 0.6 * (1 - (dayTime / 0.25));
+      else if(dayTime < 0.5) opacity = 0;
+      else if(dayTime < 0.75) opacity = 0.6 * ((dayTime - 0.5) / 0.25);
+      else opacity = 0.6 * (1 - ((dayTime - 0.75) / 0.25));
+      ctx.save(); ctx.fillStyle = `rgba(0, 0, 0, ${opacity.toFixed(3)})`; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
+    }
+
+    function updateHUD(regen = player.baseRegen){
+      const hpPct = (player.hp / player.maxHp) * 100;
+      hpBar.style.width = hpPct + '%'; hpText.textContent = `${Math.round(player.hp)} / ${player.maxHp}`;
+      regenText.textContent = regen.toFixed(0); regenBar.style.width = clamp((regen / 15) * 100, 8, 100) + '%';
+      renderAilments();
+    }
+
+    function renderAilments(){
+      ailmentsEl.innerHTML = '';
+      ['Bleed', 'Curse', 'Rot', 'Poison'].forEach(name=>{
+        const el = document.createElement('div'); const active = player.ailments.includes(name);
+        el.className = 'ailment' + (name === 'Poison' ? ' poison' : '') + (!active ? ' cleansed' : '');
+        el.textContent = active ? name : `${name} Cleansed`; ailmentsEl.appendChild(el);
+      });
+    }
+
+    function updateRespawnInfo(){
+      respawnInfo.innerHTML = `Current respawn point: <strong>${player.respawnPoint.name}</strong> at (${Math.floor(player.respawnPoint.x)}, ${Math.floor(player.respawnPoint.y)})`;
+    }
+
+    function updateTimeIndicator(){
+      let label = '';
+      if(dayTime < 0.125) label = 'Night'; else if(dayTime < 0.375) label = 'Dawn';
+      else if(dayTime < 0.625) label = 'Day'; else if(dayTime < 0.875) label = 'Dusk'; else label = 'Night';
+      timeIndicator.textContent = label;
+    }
+
+    function loop(ts){
+      const dt = Math.min((ts - last) / 1000, 0.05); last = ts;
+      update(dt); drawWorld(); requestAnimationFrame(loop);
+    }
+
+    window.onload = function() {
+      COLORS = {
+        0: getCSS('--clr-panel-bg'), 1: getCSS('--clr-ichor'), 2: getCSS('--clr-slot-bg'),
+        3: getCSS('--clr-text-faint'), 4: getCSS('--clr-ichor'), 5: getCSS('--clr-slot-hover'),
+        6: getCSS('--clr-text-soft'), 7: getCSS('--clr-ichor'), 8: getCSS('--clr-cancel'),
+        9: '#7a4a00', 10: '#a67c00'
+      };
+      
+      resizeCanvas();
+      generateWorld(); updateRespawnInfo();
+      seasonIndicator.textContent = SEASONS[seasonIndex]; weatherIndicator.textContent = currentWeather;
+      
+      addLog('World generated: archipelago geometry, river veins, and starter town sanctuary online.');
+      addLog('Move inward toward the crimson altar to trigger sanctuary law.');
+      addLog('Press E near Beds or Religious Altars to set your respawn point.');
+      addLog('Press K to simulate death and respawn.');
+      
+      renderAilments(); updateHUD(); clampViewOffset();
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>
