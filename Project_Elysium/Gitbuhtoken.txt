@@ -1,0 +1,32 @@
+Populate the World:
+Add NPCs with simple AI for wandering or quest-giving.
+Add hostile enemies with patrols and combat mechanics.
+Add resource nodes (e.g., herbs, minerals) for gathering.
+Environmental Interactions:
+Allow player to interact with environment objects (e.g., harvest, open doors).
+Add traps or hazards in certain biomes.
+Implementation Suggestions for Full-Screen Map Mode:
+Toggle Full-Screen Map Mode with "M" Key:
+Pressing "M" expands the map panel to cover most or all of the viewport.
+The right-side windows (currently showing system log, dossier, sanctuary law, respawn info) can be repurposed for map-related functions such as:
+Quest tracking
+Points of interest
+Fast travel options
+Map filters or layers
+UI Adjustments:
+Hide or minimize non-essential UI elements during full-screen map mode.
+Possibly dim or blur the background gameplay area if visible behind the map.
+Add a close or toggle button to exit full-screen map mode.
+Performance and Usability:
+Ensure smooth transitions between normal and full-screen map modes.
+Maintain player position marker and interactive elements on the map.
+Allow zooming and panning if desired for better map navigation.
+Integration with Gameplay:
+While in full-screen map mode, pause or limit gameplay input to avoid conflicts.
+Optionally allow limited interactions like setting waypoints or respawn points.
+
+
+
+GITHUB TOKEN
+
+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
